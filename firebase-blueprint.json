@@ -1,0 +1,182 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Teacher profile stored in Firestore for cloud sync.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "schoolName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 150 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "teacherName", "schoolName", "updatedAt"]
+    },
+    "SavedPaper": {
+      "title": "SavedPaper",
+      "description": "Question paper saved to a teacher's cloud bank.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "year": { "type": "string", "minLength": 1, "maxLength": 10 },
+        "classLevel": { "type": "integer" },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "schoolName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "examName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "examTime": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "mode": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "sections": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "year", "classLevel", "subject", "schoolName", "teacherName", "examName", "examTime", "mode", "sections", "createdAt"]
+    },
+    "SchoolTeam": {
+      "title": "SchoolTeam",
+      "description": "Collaborative school team workspace for sharing question papers.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "schoolName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "inviteCode": { "type": "string", "minLength": 4, "maxLength": 16, "pattern": "^[A-Z0-9\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "schoolName", "ownerId", "inviteCode", "createdAt"]
+    },
+    "TeamInviteCode": {
+      "title": "TeamInviteCode",
+      "description": "Lookup document mapping an invite code to a school team.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "teamName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "schoolName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["teamId", "teamName", "schoolName", "ownerId", "createdAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Member entry inside a school team.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "schoolName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "role": { "type": "string", "enum": ["admin", "member"] },
+        "teamCode": { "type": "string", "minLength": 4, "maxLength": 16, "pattern": "^[A-Z0-9\\-]+$" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "teacherName", "schoolName", "role", "teamCode", "joinedAt"]
+    },
+    "UserTeamLink": {
+      "title": "UserTeamLink",
+      "description": "User's personal index of teams they joined.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "teamName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "schoolName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "inviteCode": { "type": "string", "minLength": 4, "maxLength": 16, "pattern": "^[A-Z0-9\\-]+$" },
+        "role": { "type": "string", "enum": ["admin", "member"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["teamId", "teamName", "schoolName", "inviteCode", "role", "joinedAt"]
+    },
+    "TeamPaper": {
+      "title": "TeamPaper",
+      "description": "Question paper shared within a school team.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "year": { "type": "string", "minLength": 1, "maxLength": 10 },
+        "classLevel": { "type": "integer" },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "schoolName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "examName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "examTime": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "mode": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "sections": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "year", "classLevel", "subject", "schoolName", "teacherName", "examName", "examTime", "mode", "sections", "createdAt"]
+    },
+    "SharedPaper": {
+      "title": "SharedPaper",
+      "description": "Publicly accessible question paper/online quiz via share link & QR code.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "year": { "type": "string", "minLength": 1, "maxLength": 10 },
+        "classLevel": { "type": "integer" },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "schoolName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "examName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "examTime": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "mode": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "sections": { "type": "array" },
+        "allowOnlineQuiz": { "type": "boolean" },
+        "showAnswersAfterSubmit": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "year", "classLevel", "subject", "schoolName", "teacherName", "examName", "examTime", "mode", "sections", "allowOnlineQuiz", "showAnswersAfterSubmit", "createdAt"]
+    },
+    "QuizSubmission": {
+      "title": "QuizSubmission",
+      "description": "Student's online quiz submission for a shared paper.",
+      "type": "object",
+      "properties": {
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "studentRoll": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "score": { "type": "integer" },
+        "totalMarks": { "type": "integer" },
+        "answers": { "type": "array" },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentName", "studentRoll", "score", "totalMarks", "answers", "submittedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Teacher private profile synced across devices"
+    },
+    "/users/{userId}/papers/{paperId}": {
+      "schema": { "$ref": "#/entities/SavedPaper" },
+      "description": "Teacher personal cloud-synced question bank papers"
+    },
+    "/users/{userId}/teamLinks/{teamId}": {
+      "schema": { "$ref": "#/entities/UserTeamLink" },
+      "description": "Teacher's index of joined school teams"
+    },
+    "/teams/{teamId}": {
+      "schema": { "$ref": "#/entities/SchoolTeam" },
+      "description": "School collaboration team metadata"
+    },
+    "/teams/{teamId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Verified members belonging to a school team"
+    },
+    "/teams/{teamId}/papers/{paperId}": {
+      "schema": { "$ref": "#/entities/TeamPaper" },
+      "description": "Shared question papers within a school team"
+    },
+    "/teamCodes/{code}": {
+      "schema": { "$ref": "#/entities/TeamInviteCode" },
+      "description": "Invite code lookup for joining a school team"
+    },
+    "/sharedPapers/{shareId}": {
+      "schema": { "$ref": "#/entities/SharedPaper" },
+      "description": "Shared online question papers and quizzes"
+    },
+    "/sharedPapers/{shareId}/submissions/{subId}": {
+      "schema": { "$ref": "#/entities/QuizSubmission" },
+      "description": "Student quiz responses for a shared paper"
+    }
+  }
+}

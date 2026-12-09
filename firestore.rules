@@ -1,0 +1,230 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function isTeamMember(teamId) {
+      return isSignedIn() && exists(/databases/$(database)/documents/teams/$(teamId)/members/$(request.auth.uid));
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'teacherName', 'schoolName', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'teacherName', 'schoolName', 'email', 'updatedAt'])
+        && data.uid is string && data.uid == userId
+        && data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 100
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 150
+        && (!('email' in data) || (data.email is string && data.email.size() >= 3 && data.email.size() <= 150))
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidPaper(data, ownerField) {
+      return data.keys().hasAll([ownerField, 'year', 'classLevel', 'subject', 'schoolName', 'teacherName', 'examName', 'examTime', 'mode', 'sections', 'createdAt'])
+        && data.keys().hasOnly([ownerField, 'year', 'classLevel', 'subject', 'schoolName', 'teacherName', 'examName', 'examTime', 'mode', 'sections', 'createdAt'])
+        && data[ownerField] is string && data[ownerField] == request.auth.uid
+        && data.year is string && data.year.size() >= 1 && data.year.size() <= 10
+        && data.classLevel is int && data.classLevel >= 1 && data.classLevel <= 12
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 120
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 150
+        && data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 100
+        && data.examName is string && data.examName.size() >= 1 && data.examName.size() <= 150
+        && data.examTime is string && data.examTime.size() >= 1 && data.examTime.size() <= 80
+        && data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 30
+        && data.sections is list && data.sections.size() >= 1 && data.sections.size() <= 5
+        && data.sections[0] is map
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTeam(data) {
+      return data.keys().hasAll(['name', 'schoolName', 'ownerId', 'inviteCode', 'createdAt'])
+        && data.keys().hasOnly(['name', 'schoolName', 'ownerId', 'inviteCode', 'createdAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 150
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.inviteCode is string && data.inviteCode.size() >= 4 && data.inviteCode.size() <= 16 && data.inviteCode.matches('^[A-Z0-9\\-]+$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTeamCode(data) {
+      return data.keys().hasAll(['teamId', 'teamName', 'schoolName', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['teamId', 'teamName', 'schoolName', 'ownerId', 'createdAt'])
+        && isValidId(data.teamId)
+        && data.teamName is string && data.teamName.size() >= 1 && data.teamName.size() <= 120
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 150
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidTeamMember(data, memberId) {
+      return data.keys().hasAll(['uid', 'teacherName', 'schoolName', 'role', 'teamCode', 'joinedAt'])
+        && data.keys().hasOnly(['uid', 'teacherName', 'schoolName', 'role', 'teamCode', 'joinedAt'])
+        && data.uid is string && data.uid == memberId
+        && data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 100
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 150
+        && data.role in ['admin', 'member']
+        && data.teamCode is string && data.teamCode.size() >= 4 && data.teamCode.size() <= 16 && data.teamCode.matches('^[A-Z0-9\\-]+$')
+        && data.joinedAt is timestamp && data.joinedAt == request.time;
+    }
+
+    function isValidUserTeamLink(data) {
+      return data.keys().hasAll(['teamId', 'teamName', 'schoolName', 'inviteCode', 'role', 'joinedAt'])
+        && data.keys().hasOnly(['teamId', 'teamName', 'schoolName', 'inviteCode', 'role', 'joinedAt'])
+        && isValidId(data.teamId)
+        && data.teamName is string && data.teamName.size() >= 1 && data.teamName.size() <= 120
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 150
+        && data.inviteCode is string && data.inviteCode.size() >= 4 && data.inviteCode.size() <= 16 && data.inviteCode.matches('^[A-Z0-9\\-]+$')
+        && data.role in ['admin', 'member']
+        && data.joinedAt is timestamp && data.joinedAt == request.time;
+    }
+
+    function isValidSharedPaper(data) {
+      return data.keys().hasAll(['ownerId', 'year', 'classLevel', 'subject', 'schoolName', 'teacherName', 'examName', 'examTime', 'mode', 'sections', 'allowOnlineQuiz', 'showAnswersAfterSubmit', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'year', 'classLevel', 'subject', 'schoolName', 'teacherName', 'examName', 'examTime', 'mode', 'sections', 'allowOnlineQuiz', 'showAnswersAfterSubmit', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.year is string && data.year.size() >= 1 && data.year.size() <= 10
+        && data.classLevel is int && data.classLevel >= 1 && data.classLevel <= 12
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 120
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 150
+        && data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 100
+        && data.examName is string && data.examName.size() >= 1 && data.examName.size() <= 150
+        && data.examTime is string && data.examTime.size() >= 1 && data.examTime.size() <= 80
+        && data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 30
+        && data.sections is list && data.sections.size() >= 1 && data.sections.size() <= 5
+        && data.sections[0] is map
+        && data.allowOnlineQuiz is bool
+        && data.showAnswersAfterSubmit is bool
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll(['studentName', 'studentRoll', 'score', 'totalMarks', 'answers', 'submittedAt'])
+        && data.keys().hasOnly(['studentName', 'studentRoll', 'score', 'totalMarks', 'answers', 'submittedAt'])
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100
+        && data.studentRoll is string && data.studentRoll.size() >= 1 && data.studentRoll.size() <= 40
+        && data.score is int && data.score >= 0 && data.score <= 200
+        && data.totalMarks is int && data.totalMarks >= 1 && data.totalMarks <= 200
+        && data.answers is list && data.answers.size() >= 1 && data.answers.size() <= 100
+        && data.answers[0] is int
+        && data.submittedAt is timestamp && data.submittedAt == request.time;
+    }
+
+    // 1. User Profiles & Personal Cloud Bank
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId) && isVerified() && isOwner(userId) && isValidUserProfile(incoming(), userId);
+      allow update: if isValidId(userId) && isVerified() && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['teacherName', 'schoolName', 'email', 'updatedAt']);
+
+      match /papers/{paperId} {
+        allow get: if isValidId(paperId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(paperId) && isVerified() && isOwner(userId)
+          && isValidPaper(incoming(), 'ownerId')
+          && incoming().createdAt == request.time;
+        allow delete: if isValidId(paperId) && isOwner(userId);
+      }
+
+      match /teamLinks/{teamId} {
+        allow get: if isValidId(teamId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(teamId) && isVerified() && isOwner(userId)
+          && isValidUserTeamLink(incoming())
+          && incoming().teamId == teamId
+          && exists(/databases/$(database)/documents/teams/$(teamId));
+        allow delete: if isValidId(teamId) && isOwner(userId);
+      }
+    }
+
+    // 2. School Team Collaboration
+    match /teams/{teamId} {
+      allow get: if isValidId(teamId) && isSignedIn() && (existing().ownerId == request.auth.uid || isTeamMember(teamId));
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(teamId) && isVerified() && isValidTeam(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(teamId) && isVerified() && existing().ownerId == request.auth.uid
+        && isValidTeam(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().inviteCode == existing().inviteCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'schoolName']);
+      allow delete: if isValidId(teamId) && isSignedIn() && existing().ownerId == request.auth.uid;
+
+      match /members/{memberId} {
+        allow get: if isValidId(memberId) && isTeamMember(teamId);
+        allow list: if isTeamMember(teamId);
+        allow create: if isValidId(memberId) && isVerified() && memberId == request.auth.uid
+          && isValidTeamMember(incoming(), memberId)
+          && exists(/databases/$(database)/documents/teams/$(teamId))
+          && (
+            (incoming().role == 'admin' && get(/databases/$(database)/documents/teams/$(teamId)).data.ownerId == request.auth.uid)
+            || (incoming().role == 'member'
+              && exists(/databases/$(database)/documents/teamCodes/$(incoming().teamCode))
+              && get(/databases/$(database)/documents/teamCodes/$(incoming().teamCode)).data.teamId == teamId)
+          );
+        allow delete: if isValidId(memberId) && isSignedIn()
+          && (memberId == request.auth.uid || get(/databases/$(database)/documents/teams/$(teamId)).data.ownerId == request.auth.uid);
+      }
+
+      match /papers/{paperId} {
+        allow get: if isValidId(paperId) && isTeamMember(teamId);
+        allow list: if isTeamMember(teamId);
+        allow create: if isValidId(paperId) && isVerified() && isTeamMember(teamId)
+          && isValidPaper(incoming(), 'authorId')
+          && incoming().createdAt == request.time;
+        allow delete: if isValidId(paperId) && isTeamMember(teamId)
+          && (existing().authorId == request.auth.uid || get(/databases/$(database)/documents/teams/$(teamId)).data.ownerId == request.auth.uid);
+      }
+    }
+
+    match /teamCodes/{code} {
+      allow get: if isValidId(code) && isSignedIn();
+      allow create: if isValidId(code) && isVerified() && isValidTeamCode(incoming())
+        && exists(/databases/$(database)/documents/teams/$(incoming().teamId))
+        && get(/databases/$(database)/documents/teams/$(incoming().teamId)).data.ownerId == request.auth.uid;
+      allow delete: if isValidId(code) && isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    // 3. Online Question & Quiz Sharing + Student Submissions
+    match /sharedPapers/{shareId} {
+      allow get: if isValidId(shareId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(shareId) && isVerified() && isValidSharedPaper(incoming());
+      allow delete: if isValidId(shareId) && isSignedIn() && existing().ownerId == request.auth.uid;
+
+      match /submissions/{subId} {
+        allow get: if isValidId(subId) && isSignedIn()
+          && get(/databases/$(database)/documents/sharedPapers/$(shareId)).data.ownerId == request.auth.uid;
+        allow list: if isSignedIn()
+          && get(/databases/$(database)/documents/sharedPapers/$(shareId)).data.ownerId == request.auth.uid;
+        allow create: if isValidId(subId) && isValidSubmission(incoming())
+          && exists(/databases/$(database)/documents/sharedPapers/$(shareId))
+          && get(/databases/$(database)/documents/sharedPapers/$(shareId)).data.allowOnlineQuiz == true;
+        allow delete: if isValidId(subId) && isSignedIn()
+          && get(/databases/$(database)/documents/sharedPapers/$(shareId)).data.ownerId == request.auth.uid;
+      }
+    }
+  }
+}

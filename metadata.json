@@ -1,0 +1,6 @@
+{
+  "name": "প্রশ্নকুঞ্জ",
+  "description": "বাংলাদেশের শিক্ষকদের জন্য স্মার্ট ও মোবাইল-ফ্রেন্ডলি প্রশ্নপত্র তৈরির অ্যাপ",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
